@@ -1,0 +1,2363 @@
+{
+  "name": "Alertas de Backups",
+  "nodes": [
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "=https://login.microsoftonline.com/{{$json.ambientes[0].directory_id }}/oauth2/v2.0/token",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "grant_type",
+              "value": "=client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "={{ $json.ambientes[0].client_id }}"
+            },
+            {
+              "name": "client_secret",
+              "value": "={{ $json.ambientes[0].client_secret }}"
+            },
+            {
+              "name": "scope",
+              "value": "https://management.azure.com/.default"
+            }
+          ]
+        },
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        }
+      },
+      "id": "99d7eff8-ad20-471f-98dc-c88d00abfd0e",
+      "name": "Azure - Obter Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://management.azure.com/subscriptions?api-version=2020-01-01",
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "={{'Bearer ' + $json[\"access_token\"]}}"
+            }
+          ]
+        }
+      },
+      "id": "2c3b629f-2917-4629-a806-a29a559bf54d",
+      "name": "Azure - Listar Subscriptions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://management.azure.com/subscriptions/{{ $('Definir Ambientes Azure').item.json.ambientes[0].subscription_id }}/providers/Microsoft.RecoveryServices/vaults?api-version=2023-08-01\n\n",
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token').item.json.access_token}}"
+            }
+          ]
+        }
+      },
+      "id": "d9f391c8-b0fa-4bc8-b27e-2a746449fa0f",
+      "name": "Listar Recovery Vaults",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{(() => {\n  // Corrigido para pegar do array value[0]\n  const vault = $json.value ? $json.value[0] : $json;\n  const vaultId = vault.id;\n  const vaultName = vault.name;\n\n  const idParts = vaultId.split('/');\n  const subscriptionId = idParts[2];\n  const rgIndex = idParts.indexOf('resourceGroups');\n  if (!subscriptionId || rgIndex === -1 || !idParts[rgIndex + 1]) {\n    throw new Error('Subscription ID or Resource Group not found in Vault ID');\n  }\n  const resourceGroupName = idParts[rgIndex + 1];\n\n  return `https://management.azure.com/subscriptions/${subscriptionId}/resourceGroups/${resourceGroupName}/providers/Microsoft.RecoveryServices/vaults/${vaultName}/backupProtectedItems?api-version=2023-04-01`;\n})()}}\n",
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token').item.json.access_token}}"
+            }
+          ]
+        }
+      },
+      "id": "bf267e41-c794-4ca7-a188-9b62c63e29b2",
+      "name": "Listar Itens de Backup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        0
+      ],
+      "id": "a567d2f2-4da5-4f1f-b05b-9593d11e0398",
+      "name": "Expandir Vaults1"
+    },
+    {
+      "parameters": {
+        "chatId": "=-4801389638",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3180,
+        200
+      ],
+      "id": "180b7416-4ac8-4958-a710-f473e0989ca5",
+      "name": "Alerta Telegram (se falha)1",
+      "webhookId": "79d6107a-f187-4701-8355-587ccf323d57",
+      "credentials": {
+        "telegramApi": {
+          "id": "mqYj08oN1gZ3BGNW",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"ambientes\": [\n  \n    {\n      \"empresa\": \"Fastview\",\n      \"directory_id\": \"36f1a13b-21b6-4b49-ae60-3a777192c62d\",\n      \"client_id\": \"305b784f-6264-4bb5-ad8e-bbbc7a1bf79d\",\n      \"client_secret\": \"9f~8Q~TG4bWNpvHHXmQJvsgSP_cVOdBN0t3o7ae1\",\n      \"subscription_id\": \"0f6fe34e-bd87-4a71-b62c-56af9d988646\"\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        320,
+        0
+      ],
+      "id": "7734ca7b-1b49-445f-9f4c-d69241281ca6",
+      "name": "Definir Ambientes Azure"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrair e retornar cada item individualmente\nconst subs = $json.value || [];\n\nreturn subs.map(subscription => {\n  return {\n    json: {\n      subscriptionId: subscription.subscriptionId,\n      displayName: subscription.displayName\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        0
+      ],
+      "id": "2cfb0d3e-6d37-493d-bd32-c75dfd399d02",
+      "name": "Expandir Subscriptions1"
+    },
+    {
+      "parameters": {
+        "url": "=https://management.azure.com/subscriptions/0f6fe34e-bd87-4a71-b62c-56af9d988646/resourceGroups/DefaultResourceGroup-EUS/providers/Microsoft.DBforMySQL/flexibleServers/prod-malltech-fastview/backups?api-version=2023-06-30\n\n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token').item.json.access_token}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        200
+      ],
+      "id": "d1e3fe83-9228-4785-8219-3ae43b9a3705",
+      "name": "Listar Banco de dados PROD"
+    },
+    {
+      "parameters": {
+        "url": "=https://management.azure.com/subscriptions/0f6fe34e-bd87-4a71-b62c-56af9d988646/resourceGroups/database-dev-useast-lnx-rg/providers/Microsoft.DBforMySQL/flexibleServers/dev-malltech-fastview/backups?api-version=2023-06-30\n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token').item.json.access_token}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        440
+      ],
+      "id": "83a8638a-be8b-4325-838c-904cec518146",
+      "name": "Listar Banco de dados DEV"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2600,
+        200
+      ],
+      "id": "0a422a1c-461a-4c6f-a977-deacc6c5b380",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\nconst ambiente = \"Fastview\"; // Pode tornar isso dinâmico se desejar\n\nfor (const input of $input.all()) {\n  const valueArray = input.json.value || [];\n\n  for (const item of valueArray) {\n    const props = item.properties || {};\n\n    // Extrai o nome do recurso da string 'id'\n    let nomeRecurso = null;\n    try {\n      const id = item.id || \"\";\n      const match = id.match(/flexibleServers\\/(.+?)\\/backups/);\n      nomeRecurso = match ? match[1] : item.name;\n    } catch (e) {\n      nomeRecurso = item.name;\n    }\n\n    // Calcular duração, se aplicável\n    let duracao = null;\n    if (props.completedTime && props.startTime) {\n      try {\n        const start = new Date(props.startTime);\n        const end = new Date(props.completedTime);\n        const diffMs = Math.abs(end - start);\n        duracao = new Date(diffMs).toISOString().substr(11, 8);\n      } catch (e) {\n        duracao = null;\n      }\n    }\n\n    items.push({\n      ambiente,\n      recurso: nomeRecurso,\n      tipoRecurso: \"Banco de Dados\",\n      dataHora: props.completedTime || null,\n      status: props.completedTime ? \"Sucesso\" : \"Falha\" // ← Correção aqui\n      \n    });\n  }\n}\n\nreturn items.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        200
+      ],
+      "id": "d5ef2880-7b9d-4812-86aa-879dfd1018c7",
+      "name": "Formatar dados do Banco Prod - Fastview"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\nconst ambiente = \"Fastview\"; // ajuste se quiser puxar dinamicamente\n\nfor (const input of $input.all()) {\n  const valueArray = input.json.value || [];\n\n  for (const item of valueArray) {\n    const props = item.properties || {};\n\n    // Detectar tipo do recurso\n    let tipoRecurso = \"Outro\";\n    if (props.protectedItemType === \"Microsoft.Compute/virtualMachines\") {\n      tipoRecurso = \"VM\";\n    } else if (props.protectedItemType === \"AzureFileShareProtectedItem\") {\n      tipoRecurso = \"Storage\";\n    } else if (props.protectedItemType) {\n      tipoRecurso = props.protectedItemType;\n    }\n\n    // Verificar status corretamente\n    let status = \"Falha\";\n    if (props.lastBackupStatus && props.lastBackupStatus.toLowerCase() === \"completed\") {\n      status = \"Sucesso\";\n    }\n\n    items.push({\n      ambiente,\n      recurso: props.friendlyName || item.name,\n      tipoRecurso,\n      dataHora: props.lastBackupTime || null,\n      status\n    });\n  }\n}\n\nreturn items.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        0
+      ],
+      "id": "db902a7b-6a97-4a46-bffb-a24b4c6ca0a3",
+      "name": "Formatar Dados dos Itens - Fastview"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\nconst ambiente = \"Fastview\"; // Pode tornar isso dinâmico se desejar\n\nfor (const input of $input.all()) {\n  const valueArray = input.json.value || [];\n\n  for (const item of valueArray) {\n    const props = item.properties || {};\n\n    // Extrai o nome do recurso da string 'id'\n    let nomeRecurso = null;\n    try {\n      const id = item.id || \"\";\n      const match = id.match(/flexibleServers\\/(.+?)\\/backups/);\n      nomeRecurso = match ? match[1] : item.name;\n    } catch (e) {\n      nomeRecurso = item.name;\n    }\n\n    // Calcular duração, se aplicável\n    let duracao = null;\n    if (props.completedTime && props.startTime) {\n      try {\n        const start = new Date(props.startTime);\n        const end = new Date(props.completedTime);\n        const diffMs = Math.abs(end - start);\n        duracao = new Date(diffMs).toISOString().substr(11, 8);\n      } catch (e) {\n        duracao = null;\n      }\n    }\n\n    items.push({\n      ambiente,\n      recurso: nomeRecurso,\n      tipoRecurso: \"Banco de Dados\",\n      dataHora: props.completedTime || null,\n      status: props.completedTime ? \"Sucesso\" : \"Falha\" // ← Correção aqui\n      \n    });\n  }\n}\n\nreturn items.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        440
+      ],
+      "id": "57943768-63ef-485e-8b0b-b0c344524b05",
+      "name": "Formatar dados do Banco Dev - Fastview"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Agrupa por nome do recurso\nconst recursosMap = new Map();\n\nfor (const item of items) {\n  const recurso = item.json.recurso;\n  const existente = recursosMap.get(recurso);\n\n  if (!existente || new Date(item.json.dataHora) > new Date(existente.dataHora)) {\n    recursosMap.set(recurso, item.json);\n  }\n}\n\n// Converte para array\nconst ultimos = Array.from(recursosMap.values());\n\n// Formata a saída\nconst mensagens = ultimos.map(data => {\n  const dataFormatada = new Date(data.dataHora).toLocaleString('pt-BR', {\n    day: '2-digit',\n    month: '2-digit',\n    year: 'numeric',\n    hour: '2-digit',\n    minute: '2-digit',\n  });\n\n  return `📦 *Ambiente:* ${data.ambiente}\\n🧩 *Recurso:* ${data.recurso}\\n🗃 *Tipo:* ${data.tipoRecurso}\\n📅 *Data:* ${dataFormatada}\\n✅ *Status:* ${data.status}\\n`;\n});\n\n// Junta tudo com separador\nconst textoFinal = mensagens.join('\\n---\\n');\n\n// Retorna em formato JSON para o Telegram\nreturn [\n  {\n    json: {\n      text: textoFinal\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        200
+      ],
+      "id": "8ac5773c-4c10-409f-983d-081317049a00",
+      "name": "Formatando Relatorio"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://backend.madnezz.com.br/api/auth/login",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "client",
+              "value": "madnezz"
+            },
+            {
+              "name": "device",
+              "value": "web"
+            },
+            {
+              "name": "login",
+              "value": "ia.madnezz"
+            },
+            {
+              "name": "password",
+              "value": "mudar123@"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        400
+      ],
+      "id": "67daae58-5196-4fe2-8863-165642966bd5",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT j.ID as id_job, js.[ID] id_job_status, ja.ID as id_job_apl\n  from [systems_jobs].[dbo].[Job_status] as js\n  JOIN [systems_jobs].[dbo].[Job_apl] as ja ON ja.ID_job = (SELECT [ID] FROM [systems_jobs].[dbo].[Job]WHERE ID_api = 10300)\n  JOIN [systems_jobs].[dbo].[Job] as j ON j.ID = (SELECT j.[ID] FROM [systems_jobs].[dbo].[Job] as j WHERE j.ID_api = 10300)\n  WHERE js.ID_job in (SELECT [ID] FROM [systems_jobs].[dbo].[Job] WHERE ID_api = 10300)\n   AND Data = FORMAT(GETDATE(), 'yyyy-MM-dd');\n"
+      },
+      "type": "n8n-nodes-base.microsoftSql",
+      "typeVersion": 1.1,
+      "position": [
+        3300,
+        400
+      ],
+      "id": "06848205-6615-4910-a5d8-7e09d5275884",
+      "name": "Microsoft SQL",
+      "credentials": {
+        "microsoftSql": {
+          "id": "ELyPAIxZ6nYTA7Tp",
+          "name": "MSSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://v3.madnezz.com.br/systems/integration-react/api/request.php?type=Job&do=setTable",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer  {{ $('HTTP Request').item.json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "db_type",
+              "value": "sql_server"
+            },
+            {
+              "name": "tables[0][table]",
+              "value": "status"
+            },
+            {
+              "name": "tables[0][filter][mensagem]",
+              "value": "={{ $('Saida Jobs').item.json.html }}"
+            },
+            {
+              "name": "tables[0][filter][id_job]",
+              "value": "={{ $json.id_job }}"
+            },
+            {
+              "name": "tables[0][filter][id_job_status]",
+              "value": "={{ $json.id_job_status }}"
+            },
+            {
+              "name": "tables[0][filter][id_job_apl]",
+              "value": "={{ $json.id_job_apl }}"
+            },
+            {
+              "name": "tables[0][filter][status]",
+              "value": "={{ $('Saida Jobs').item.json.status_visual }}"
+            },
+            {
+              "name": "tables[0][filter][acao_fase]",
+              "value": "next"
+            },
+            {
+              "name": "tables[0][filter][mp]",
+              "value": "0"
+            },
+            {
+              "name": "tables[0][filter][prioridade]",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        400
+      ],
+      "id": "881dc94b-0822-40b3-a14b-516646043065",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Agrupar por recurso e manter apenas o backup mais recente\nconst ultimoPorRecurso = items.reduce((acc, item) => {\n  const recurso = item.json.recurso;\n  const dataItem = new Date(item.json.dataHora);\n\n  if (!acc[recurso] || new Date(acc[recurso].json.dataHora) < dataItem) {\n    acc[recurso] = item;\n  }\n\n  return acc;\n}, {});\n\n// Converter para array\nconst filtrados = Object.values(ultimoPorRecurso);\n\n// Montar HTML com estilo enxuto\nconst html = filtrados.map(item => {\n  const d = item.json;\n\n  // Lógica de cor visual\n  const statusTexto = d.status?.toLowerCase() || '';\n  let statusVisual = 2;\n  if (statusTexto === 'sucesso') statusVisual = 1;\n  else if (statusTexto === 'parcial') statusVisual = 3;\n\n  item.json.statusVisual = statusVisual;\n\n  return `\n<div style=\"border:1px solid #ccc; border-radius:6px; padding:6px 10px; font-family:Arial, sans-serif; font-size:13px; margin-bottom:4px;\">\n  <div><b>Ambiente:</b> ${d.ambiente}</div>\n  <div><b>Recurso:</b> ${d.recurso}</div>\n  <div><b>Tipo:</b> ${d.tipoRecurso}</div>\n  <div><b>Data:</b> ${new Date(d.dataHora).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>\n  <div><b>Status:</b> ${d.status}</div>\n</div>\n`;\n}).join('');\n\nreturn [\n  {\n    json: {\n      html,\n      status_visual: filtrados[0]?.json.statusVisual ?? 2\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        400
+      ],
+      "id": "128c4c51-ec58-4b10-a963-4ee3593ebe76",
+      "name": "Saida Jobs"
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "=https://login.microsoftonline.com/{{$json.ambientes[0].directory_id }}/oauth2/v2.0/token",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "grant_type",
+              "value": "=client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "={{ $json.ambientes[0].client_id }}"
+            },
+            {
+              "name": "client_secret",
+              "value": "={{ $json.ambientes[0].client_secret }}"
+            },
+            {
+              "name": "scope",
+              "value": "https://management.azure.com/.default"
+            }
+          ]
+        },
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        }
+      },
+      "id": "a937bd05-6e34-49ae-ad73-f76ba132c134",
+      "name": "Azure - Obter Token1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        640,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://management.azure.com/subscriptions?api-version=2020-01-01",
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "={{'Bearer ' + $json[\"access_token\"]}}"
+            }
+          ]
+        }
+      },
+      "id": "58639dd1-35e7-4c7c-8f70-6c4e4d75f82a",
+      "name": "Azure - Listar Subscriptions1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        880,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://management.azure.com/subscriptions/{{ $('Definir Ambientes Azure1').item.json.ambientes[0].subscription_id }}/providers/Microsoft.RecoveryServices/vaults?api-version=2023-08-01\n\n",
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token1').item.json.access_token}}"
+            }
+          ]
+        }
+      },
+      "id": "dc4c10e2-c166-44dc-96fd-7067ce5ff44d",
+      "name": "Listar Recovery Vaults1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{(() => {\n  // Corrigido para pegar do array value[0]\n  const vault = $json.value ? $json.value[0] : $json;\n  const vaultId = vault.id;\n  const vaultName = vault.name;\n\n  const idParts = vaultId.split('/');\n  const subscriptionId = idParts[2];\n  const rgIndex = idParts.indexOf('resourceGroups');\n  if (!subscriptionId || rgIndex === -1 || !idParts[rgIndex + 1]) {\n    throw new Error('Subscription ID or Resource Group not found in Vault ID');\n  }\n  const resourceGroupName = idParts[rgIndex + 1];\n\n  return `https://management.azure.com/subscriptions/${subscriptionId}/resourceGroups/${resourceGroupName}/providers/Microsoft.RecoveryServices/vaults/${vaultName}/backupProtectedItems?api-version=2023-04-01`;\n})()}}\n",
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token1').item.json.access_token}}"
+            }
+          ]
+        }
+      },
+      "id": "b1b78cc3-d35b-4b34-8021-567e5c4939fb",
+      "name": "Listar Itens de Backup1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -700,
+        740
+      ],
+      "id": "1654da5a-c9b0-4750-9cc6-646f2a493f85",
+      "name": "Schedule Trigger1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        820
+      ],
+      "id": "f079325c-75d3-498c-bbf3-13d948dbe180",
+      "name": "Expandir Vaults"
+    },
+    {
+      "parameters": {
+        "chatId": "=-4801389638",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3180,
+        1020
+      ],
+      "id": "a36ee4fa-3fcf-4ba1-b994-be88d04347eb",
+      "name": "Alerta Telegram (se falha)",
+      "webhookId": "79d6107a-f187-4701-8355-587ccf323d57",
+      "credentials": {
+        "telegramApi": {
+          "id": "mqYj08oN1gZ3BGNW",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"ambientes\": [\n  \n    {\n      \"empresa\": \"WebSites\",\n      \"directory_id\": \"ae76c23b-15cd-41d5-805e-835177173d49\",\n      \"client_id\": \"1665c945-c264-46ae-911a-33d777599e3f\",\n      \"client_secret\": \"xkZ8Q~aC6mfWSXp2ew4gXv2dQ9UpzYK81~flzc-c\",\n      \"subscription_id\": \"56431770-bfd3-4114-ad49-29370c3108cc\"\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        320,
+        820
+      ],
+      "id": "1f0d40b5-d5a4-4002-82c5-fc5db9c41f8d",
+      "name": "Definir Ambientes Azure1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrair e retornar cada item individualmente\nconst subs = $json.value || [];\n\nreturn subs.map(subscription => {\n  return {\n    json: {\n      subscriptionId: subscription.subscriptionId,\n      displayName: subscription.displayName\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        820
+      ],
+      "id": "a142f671-6e6b-4a32-b193-669c6e34b473",
+      "name": "Expandir Subscriptions"
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2600,
+        1020
+      ],
+      "id": "41589612-ffac-4b1d-b892-1bc87e60625d",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\nconst ambiente = \"WebSites\"; // Pode tornar isso dinâmico se desejar\n\nfor (const input of $input.all()) {\n  const valueArray = input.json.value || [];\n\n  for (const item of valueArray) {\n    const props = item.properties || {};\n\n    // Extrai o nome do recurso da string 'id'\n    let nomeRecurso = null;\n    try {\n      const id = item.id || \"\";\n      const match = id.match(/flexibleServers\\/(.+?)\\/backups/);\n      nomeRecurso = match ? match[1] : item.name;\n    } catch (e) {\n      nomeRecurso = item.name;\n    }\n\n    // Calcular duração, se aplicável\n    let duracao = null;\n    if (props.completedTime && props.startTime) {\n      try {\n        const start = new Date(props.startTime);\n        const end = new Date(props.completedTime);\n        const diffMs = Math.abs(end - start);\n        duracao = new Date(diffMs).toISOString().substr(11, 8);\n      } catch (e) {\n        duracao = null;\n      }\n    }\n\n    items.push({\n      ambiente,\n      recurso: nomeRecurso,\n      tipoRecurso: \"Banco de Dados\",\n      dataHora: props.completedTime || null,\n      status: props.completedTime ? \"Sucesso\" : \"Falha\" // ← Correção aqui\n      \n    });\n  }\n}\n\nreturn items.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        1020
+      ],
+      "id": "c173b945-9b0c-4d7b-b696-9f76dac8cca1",
+      "name": "Formatar dados do Banco Prod - Fastview1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\nconst ambiente = \"WebSites\"; // Pode tornar isso dinâmico se desejar\n\nfor (const input of $input.all()) {\n  const valueArray = input.json.value || [];\n\n  for (const item of valueArray) {\n    const props = item.properties || {};\n\n    // Extrai o nome do recurso da string 'id'\n    let nomeRecurso = null;\n    try {\n      const id = item.id || \"\";\n      const match = id.match(/flexibleServers\\/(.+?)\\/backups/);\n      nomeRecurso = match ? match[1] : item.name;\n    } catch (e) {\n      nomeRecurso = item.name;\n    }\n\n    // Calcular duração, se aplicável\n    let duracao = null;\n    if (props.completedTime && props.startTime) {\n      try {\n        const start = new Date(props.startTime);\n        const end = new Date(props.completedTime);\n        const diffMs = Math.abs(end - start);\n        duracao = new Date(diffMs).toISOString().substr(11, 8);\n      } catch (e) {\n        duracao = null;\n      }\n    }\n\n    items.push({\n      ambiente,\n      recurso: nomeRecurso,\n      tipoRecurso: \"Banco de Dados\",\n      dataHora: props.completedTime || null,\n      status: props.completedTime ? \"Sucesso\" : \"Falha\" // ← Correção aqui\n      \n    });\n  }\n}\n\nreturn items.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        1260
+      ],
+      "id": "8dec75fd-eb58-41aa-8a0b-1a02d92ae20c",
+      "name": "Formatar dados do Banco Dev - Fastview1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Agrupa por nome do recurso\nconst recursosMap = new Map();\n\nfor (const item of items) {\n  const recurso = item.json.recurso;\n  const existente = recursosMap.get(recurso);\n\n  if (!existente || new Date(item.json.dataHora) > new Date(existente.dataHora)) {\n    recursosMap.set(recurso, item.json);\n  }\n}\n\n// Converte para array\nconst ultimos = Array.from(recursosMap.values());\n\n// Formata a saída\nconst mensagens = ultimos.map(data => {\n  const dataFormatada = new Date(data.dataHora).toLocaleString('pt-BR', {\n    day: '2-digit',\n    month: '2-digit',\n    year: 'numeric',\n    hour: '2-digit',\n    minute: '2-digit',\n  });\n\n  return `📦 *Ambiente:* ${data.ambiente}\\n🧩 *Recurso:* ${data.recurso}\\n🗃 *Tipo:* ${data.tipoRecurso}\\n📅 *Data:* ${dataFormatada}\\n✅ *Status:* ${data.status}\\n`;\n});\n\n// Junta tudo com separador\nconst textoFinal = mensagens.join('\\n---\\n');\n\n// Retorna em formato JSON para o Telegram\nreturn [\n  {\n    json: {\n      text: textoFinal\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        1020
+      ],
+      "id": "fcd0ee11-ef0d-42ba-a19f-810165c3366d",
+      "name": "Formatando Relatorio1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://backend.madnezz.com.br/api/auth/login",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "client",
+              "value": "madnezz"
+            },
+            {
+              "name": "device",
+              "value": "web"
+            },
+            {
+              "name": "login",
+              "value": "ia.madnezz"
+            },
+            {
+              "name": "password",
+              "value": "mudar123@"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        1220
+      ],
+      "id": "716a22c0-0600-4d0e-b928-4c8f00f5e776",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT j.ID as id_job, js.[ID] id_job_status, ja.ID as id_job_apl\n  from [systems_jobs].[dbo].[Job_status] as js\n  JOIN [systems_jobs].[dbo].[Job_apl] as ja ON ja.ID_job = (SELECT [ID] FROM [systems_jobs].[dbo].[Job]WHERE ID_api = 10300)\n  JOIN [systems_jobs].[dbo].[Job] as j ON j.ID = (SELECT j.[ID] FROM [systems_jobs].[dbo].[Job] as j WHERE j.ID_api = 10300)\n  WHERE js.ID_job in (SELECT [ID] FROM [systems_jobs].[dbo].[Job] WHERE ID_api = 10300)\n   AND Data = FORMAT(GETDATE(), 'yyyy-MM-dd');\n"
+      },
+      "type": "n8n-nodes-base.microsoftSql",
+      "typeVersion": 1.1,
+      "position": [
+        3300,
+        1220
+      ],
+      "id": "a2080522-c8fe-4a48-8209-8536a02d0bb9",
+      "name": "Microsoft SQL1",
+      "credentials": {
+        "microsoftSql": {
+          "id": "ELyPAIxZ6nYTA7Tp",
+          "name": "MSSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://v3.madnezz.com.br/systems/integration-react/api/request.php?type=Job&do=setTable",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer  {{ $('HTTP Request2').item.json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "db_type",
+              "value": "sql_server"
+            },
+            {
+              "name": "tables[0][table]",
+              "value": "status"
+            },
+            {
+              "name": "tables[0][filter][mensagem]",
+              "value": "={{ $('Saida Jobs1').item.json.html }}"
+            },
+            {
+              "name": "tables[0][filter][id_job]",
+              "value": "={{ $json.id_job }}"
+            },
+            {
+              "name": "tables[0][filter][id_job_status]",
+              "value": "={{ $json.id_job_status }}"
+            },
+            {
+              "name": "tables[0][filter][id_job_apl]",
+              "value": "={{ $json.id_job_apl }}"
+            },
+            {
+              "name": "tables[0][filter][status]",
+              "value": "={{ $('Saida Jobs1').item.json.status_visual }}"
+            },
+            {
+              "name": "tables[0][filter][acao_fase]",
+              "value": "next"
+            },
+            {
+              "name": "tables[0][filter][mp]",
+              "value": "0"
+            },
+            {
+              "name": "tables[0][filter][prioridade]",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        1220
+      ],
+      "id": "d34f683e-c424-4c85-9dfb-768febaa3669",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Agrupar por recurso e manter apenas o backup mais recente\nconst ultimoPorRecurso = items.reduce((acc, item) => {\n  const recurso = item.json.recurso;\n  const dataItem = new Date(item.json.dataHora);\n\n  if (!acc[recurso] || new Date(acc[recurso].json.dataHora) < dataItem) {\n    acc[recurso] = item;\n  }\n\n  return acc;\n}, {});\n\n// Converter para array\nconst filtrados = Object.values(ultimoPorRecurso);\n\n// Montar HTML com estilo enxuto\nconst html = filtrados.map(item => {\n  const d = item.json;\n\n  // Lógica de cor visual\n  const statusTexto = d.status?.toLowerCase() || '';\n  let statusVisual = 2;\n  if (statusTexto === 'sucesso') statusVisual = 1;\n  else if (statusTexto === 'parcial') statusVisual = 3;\n\n  item.json.statusVisual = statusVisual;\n\n  return `\n<div style=\"border:1px solid #ccc; border-radius:6px; padding:6px 10px; font-family:Arial, sans-serif; font-size:13px; margin-bottom:4px;\">\n  <div><b>Ambiente:</b> ${d.ambiente}</div>\n  <div><b>Recurso:</b> ${d.recurso}</div>\n  <div><b>Tipo:</b> ${d.tipoRecurso}</div>\n  <div><b>Data:</b> ${new Date(d.dataHora).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>\n  <div><b>Status:</b> ${d.status}</div>\n</div>\n`;\n}).join('');\n\nreturn [\n  {\n    json: {\n      html,\n      status_visual: filtrados[0]?.json.statusVisual ?? 2\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        1220
+      ],
+      "id": "3643ba20-65f9-4c70-87cc-cadd6b6d810b",
+      "name": "Saida Jobs1"
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "=https://login.microsoftonline.com/{{$json.ambientes[0].directory_id }}/oauth2/v2.0/token",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "grant_type",
+              "value": "=client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "={{ $json.ambientes[0].client_id }}"
+            },
+            {
+              "name": "client_secret",
+              "value": "={{ $json.ambientes[0].client_secret }}"
+            },
+            {
+              "name": "scope",
+              "value": "https://management.azure.com/.default"
+            }
+          ]
+        },
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        }
+      },
+      "id": "6c73ceb5-2722-4625-a981-7745818286f5",
+      "name": "Azure - Obter Token2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1980
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://management.azure.com/subscriptions?api-version=2020-01-01",
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "={{'Bearer ' + $json[\"access_token\"]}}"
+            }
+          ]
+        }
+      },
+      "id": "2fcd5ca0-b365-4d4c-a6d0-c846b6e32832",
+      "name": "Azure - Listar Subscriptions2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        900,
+        1980
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://management.azure.com/subscriptions/{{ $('Definir Ambientes Azure2').item.json.ambientes[0].subscription_id }}/providers/Microsoft.RecoveryServices/vaults?api-version=2023-08-01\n\n",
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token2').item.json.access_token}}"
+            }
+          ]
+        }
+      },
+      "id": "52dbe48c-a1d8-40fc-9389-04a5243acb96",
+      "name": "Listar Recovery Vaults2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        1980
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{(() => {\n  let vaults = $json;\n\n  if (vaults.value && Array.isArray(vaults.value)) {\n    vaults = vaults.value;\n  } else if (!Array.isArray(vaults)) {\n    vaults = [vaults];\n  }\n\n  const apiVersionMap = {\n    \"eastus\": \"2024-04-01\",\n    \"eastus2\": \"2024-04-01\"\n    // Adicione outras regiões se precisar\n  };\n\n  const urls = vaults.map(vault => {\n    if (!vault || !vault.id || !vault.name || !vault.location) {\n      throw new Error(\"Dados do cofre inválidos ou incompletos no JSON.\");\n    }\n\n    const vaultId = vault.id;\n    const vaultName = vault.name;\n    const location = vault.location.toLowerCase();\n\n    const idParts = vaultId.split('/');\n    const subscriptionId = idParts[2];\n    const rgIndex = idParts.indexOf('resourceGroups');\n    if (!subscriptionId || rgIndex === -1 || !idParts[rgIndex + 1]) {\n      throw new Error('Subscription ID ou Resource Group não encontrados no Vault ID');\n    }\n    const resourceGroupName = idParts[rgIndex + 1];\n\n    const apiVersion = apiVersionMap[location] || \"2024-04-01\";\n\n    return `https://management.azure.com/subscriptions/${subscriptionId}/resourceGroups/${resourceGroupName}/providers/Microsoft.RecoveryServices/vaults/${vaultName}/backupProtectedItems?api-version=${apiVersion}`;\n  });\n\n  return urls;\n})()}}",
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token2').item.json.access_token}}"
+            }
+          ]
+        }
+      },
+      "id": "f8831589-3e12-40c4-931d-e67f650af73e",
+      "name": "Listar Itens de Backup2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        1980
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of $input.all()) {\n  if (item.json.value && Array.isArray(item.json.value)) {\n    for (const vault of item.json.value) {\n      results.push({ json: buildVaultData(vault) });\n    }\n  } else {\n    results.push({ json: buildVaultData(item.json) });\n  }\n}\n\nfunction buildVaultData(vault) {\n  if (!vault.id || !vault.name || !vault.location) {\n    throw new Error(\"Dados do cofre inválidos ou incompletos.\");\n  }\n\n  const idParts = vault.id.split('/');\n  const subscriptionId = idParts[2];\n  const rgIndex = idParts.indexOf('resourceGroups');\n  if (!subscriptionId || rgIndex === -1 || !idParts[rgIndex + 1]) {\n    throw new Error(\"Subscription ID ou Resource Group não encontrados no Vault ID.\");\n  }\n  const resourceGroupName = idParts[rgIndex + 1];\n  const apiVersion = \"2024-04-01\";\n\n  return {\n    ...vault,\n    apiUrl: `https://management.azure.com/subscriptions/${subscriptionId}/resourceGroups/${resourceGroupName}/providers/Microsoft.RecoveryServices/vaults/${vault.name}/backupProtectedItems?api-version=${apiVersion}`\n  };\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        1980
+      ],
+      "id": "19a0fb35-0230-494b-af4c-12e38eb46683",
+      "name": "Expandir Vaults2"
+    },
+    {
+      "parameters": {
+        "chatId": "=-4801389638",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3200,
+        2180
+      ],
+      "id": "25419a4a-c815-4191-8da7-9022fbd2a250",
+      "name": "Alerta Telegram (se falha)2",
+      "webhookId": "79d6107a-f187-4701-8355-587ccf323d57",
+      "credentials": {
+        "telegramApi": {
+          "id": "mqYj08oN1gZ3BGNW",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"ambientes\": [\n  \n    {\n       \"empresa\": \"Madnezz\",\n      \"directory_id\": \"ff94ad3c-0097-4759-bb6b-1231edcd0bcf\",\n      \"client_id\": \"018c74c8-55bd-4e3d-a676-e19e0a0d4e04\",\n      \"client_secret\": \"kp28Q~1GUf3nkpm3ATA1D-Fnx4NDR9u810KcmaTV\",\n      \"subscription_id\": \"d8a91ece-d4bd-4af1-b1a0-743eeb7a31c9\"\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        340,
+        1980
+      ],
+      "id": "7d2544a8-67d5-4572-a378-d428dd9420b1",
+      "name": "Definir Ambientes Azure2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrair e retornar cada item individualmente\nconst subs = $json.value || [];\n\nreturn subs.map(subscription => {\n  return {\n    json: {\n      subscriptionId: subscription.subscriptionId,\n      displayName: subscription.displayName\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        1980
+      ],
+      "id": "3e03e72e-a1bf-4d0a-92c0-9a4370a37d98",
+      "name": "Expandir Subscriptions2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2620,
+        2180
+      ],
+      "id": "fd38aa0d-5960-4e13-8f86-8e5ddcba80c7",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\nconst ambiente = \"Madnezz\"; // Pode tornar isso dinâmico se desejar\n\nfor (const input of $input.all()) {\n  const valueArray = input.json.value || [];\n\n  for (const item of valueArray) {\n    const props = item.properties || {};\n\n    // Extrai o nome do recurso da string 'id'\n    let nomeRecurso = null;\n    try {\n      const id = item.id || \"\";\n      const match = id.match(/flexibleServers\\/(.+?)\\/backups/);\n      nomeRecurso = match ? match[1] : item.name;\n    } catch (e) {\n      nomeRecurso = item.name;\n    }\n\n    // Calcular duração, se aplicável\n    let duracao = null;\n    if (props.completedTime && props.startTime) {\n      try {\n        const start = new Date(props.startTime);\n        const end = new Date(props.completedTime);\n        const diffMs = Math.abs(end - start);\n        duracao = new Date(diffMs).toISOString().substr(11, 8);\n      } catch (e) {\n        duracao = null;\n      }\n    }\n\n    items.push({\n      ambiente,\n      recurso: nomeRecurso,\n      tipoRecurso: \"Banco de Dados\",\n      dataHora: props.completedTime || null,\n      status: props.completedTime ? \"Sucesso\" : \"Falha\" // ← Correção aqui\n      \n    });\n  }\n}\n\nreturn items.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2300,
+        2180
+      ],
+      "id": "aca362cb-805b-4588-bd03-3b7e15692773",
+      "name": "Formatar dados do Banco Prod - Fastview2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\nconst ambiente = \"Madnezz\"; // ajuste se quiser puxar dinamicamente\n\nfor (const input of $input.all()) {\n  const valueArray = input.json.value || [];\n\n  for (const item of valueArray) {\n    const props = item.properties || {};\n\n    // Detectar tipo do recurso\n    let tipoRecurso = \"Outro\";\n    if (props.protectedItemType === \"Microsoft.Compute/virtualMachines\") {\n      tipoRecurso = \"VM\";\n    } else if (props.protectedItemType === \"AzureFileShareProtectedItem\") {\n      tipoRecurso = \"Storage\";\n    } else if (props.protectedItemType) {\n      tipoRecurso = props.protectedItemType;\n    }\n\n    // Verificar status corretamente\n    let status = \"Falha\";\n    if (props.lastBackupStatus && props.lastBackupStatus.toLowerCase() === \"completed\") {\n      status = \"Sucesso\";\n    }\n\n    items.push({\n      ambiente,\n      recurso: props.friendlyName || item.name,\n      tipoRecurso,\n      dataHora: props.lastBackupTime || null,\n      status\n    });\n  }\n}\n\nreturn items.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2280,
+        1980
+      ],
+      "id": "601e1b91-5cf8-498e-b3c4-25e5c23b1dbf",
+      "name": "Formatar Dados dos Itens - Fastview2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Agrupa por nome do recurso\nconst recursosMap = new Map();\n\nfor (const item of items) {\n  const recurso = item.json.recurso;\n  const existente = recursosMap.get(recurso);\n\n  if (!existente || new Date(item.json.dataHora) > new Date(existente.dataHora)) {\n    recursosMap.set(recurso, item.json);\n  }\n}\n\n// Converte para array\nconst ultimos = Array.from(recursosMap.values());\n\n// Formata a saída\nconst mensagens = ultimos.map(data => {\n  const dataFormatada = new Date(data.dataHora).toLocaleString('pt-BR', {\n    day: '2-digit',\n    month: '2-digit',\n    year: 'numeric',\n    hour: '2-digit',\n    minute: '2-digit',\n  });\n\n  return `📦 *Ambiente:* ${data.ambiente}\\n🧩 *Recurso:* ${data.recurso}\\n🗃 *Tipo:* ${data.tipoRecurso}\\n📅 *Data:* ${dataFormatada}\\n✅ *Status:* ${data.status}\\n`;\n});\n\n// Junta tudo com separador\nconst textoFinal = mensagens.join('\\n---\\n');\n\n// Retorna em formato JSON para o Telegram\nreturn [\n  {\n    json: {\n      text: textoFinal\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        2180
+      ],
+      "id": "3235af37-328b-461d-aada-78e09e715b40",
+      "name": "Formatando Relatorio2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://backend.madnezz.com.br/api/auth/login",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "client",
+              "value": "madnezz"
+            },
+            {
+              "name": "device",
+              "value": "web"
+            },
+            {
+              "name": "login",
+              "value": "ia.madnezz"
+            },
+            {
+              "name": "password",
+              "value": "mudar123@"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3100,
+        2380
+      ],
+      "id": "d4cba7b2-f8dd-487c-bfba-e035da942204",
+      "name": "HTTP Request4"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT j.ID as id_job, js.[ID] id_job_status, ja.ID as id_job_apl\n  from [systems_jobs].[dbo].[Job_status] as js\n  JOIN [systems_jobs].[dbo].[Job_apl] as ja ON ja.ID_job = (SELECT [ID] FROM [systems_jobs].[dbo].[Job]WHERE ID_api = 10300)\n  JOIN [systems_jobs].[dbo].[Job] as j ON j.ID = (SELECT j.[ID] FROM [systems_jobs].[dbo].[Job] as j WHERE j.ID_api = 10300)\n  WHERE js.ID_job in (SELECT [ID] FROM [systems_jobs].[dbo].[Job] WHERE ID_api = 10300)\n   AND Data = FORMAT(GETDATE(), 'yyyy-MM-dd');\n"
+      },
+      "type": "n8n-nodes-base.microsoftSql",
+      "typeVersion": 1.1,
+      "position": [
+        3320,
+        2380
+      ],
+      "id": "1ae4f986-54f0-41ba-b4f3-0705d9faabc0",
+      "name": "Microsoft SQL2",
+      "credentials": {
+        "microsoftSql": {
+          "id": "ELyPAIxZ6nYTA7Tp",
+          "name": "MSSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://v3.madnezz.com.br/systems/integration-react/api/request.php?type=Job&do=setTable",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer  {{ $('HTTP Request4').item.json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "db_type",
+              "value": "sql_server"
+            },
+            {
+              "name": "tables[0][table]",
+              "value": "status"
+            },
+            {
+              "name": "tables[0][filter][mensagem]",
+              "value": "={{ $('Saida Jobs2').item.json.html }}"
+            },
+            {
+              "name": "tables[0][filter][id_job]",
+              "value": "={{ $json.id_job }}"
+            },
+            {
+              "name": "tables[0][filter][id_job_status]",
+              "value": "={{ $json.id_job_status }}"
+            },
+            {
+              "name": "tables[0][filter][id_job_apl]",
+              "value": "={{ $json.id_job_apl }}"
+            },
+            {
+              "name": "tables[0][filter][status]",
+              "value": "={{ $('Saida Jobs2').item.json.status_visual }}"
+            },
+            {
+              "name": "tables[0][filter][acao_fase]",
+              "value": "next"
+            },
+            {
+              "name": "tables[0][filter][mp]",
+              "value": "0"
+            },
+            {
+              "name": "tables[0][filter][prioridade]",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3540,
+        2380
+      ],
+      "id": "448043da-b59a-4954-9a39-ad958f29a179",
+      "name": "HTTP Request5"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Agrupar por recurso e manter apenas o backup mais recente\nconst ultimoPorRecurso = items.reduce((acc, item) => {\n  const recurso = item.json.recurso;\n  const dataItem = new Date(item.json.dataHora);\n\n  if (!acc[recurso] || new Date(acc[recurso].json.dataHora) < dataItem) {\n    acc[recurso] = item;\n  }\n\n  return acc;\n}, {});\n\n// Converter para array\nconst filtrados = Object.values(ultimoPorRecurso);\n\n// Montar HTML com estilo enxuto\nconst html = filtrados.map(item => {\n  const d = item.json;\n\n  // Lógica de cor visual\n  const statusTexto = d.status?.toLowerCase() || '';\n  let statusVisual = 2;\n  if (statusTexto === 'sucesso') statusVisual = 1;\n  else if (statusTexto === 'parcial') statusVisual = 3;\n\n  item.json.statusVisual = statusVisual;\n\n  return `\n<div style=\"border:1px solid #ccc; border-radius:6px; padding:6px 10px; font-family:Arial, sans-serif; font-size:13px; margin-bottom:4px;\">\n  <div><b>Ambiente:</b> ${d.ambiente}</div>\n  <div><b>Recurso:</b> ${d.recurso}</div>\n  <div><b>Tipo:</b> ${d.tipoRecurso}</div>\n  <div><b>Data:</b> ${new Date(d.dataHora).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>\n  <div><b>Status:</b> ${d.status}</div>\n</div>\n`;\n}).join('');\n\nreturn [\n  {\n    json: {\n      html,\n      status_visual: filtrados[0]?.json.statusVisual ?? 2\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        2380
+      ],
+      "id": "36f4ec24-0125-41da-903a-956af5d5864a",
+      "name": "Saida Jobs2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\nconst ambiente = \"WebSites\"; // ajuste se quiser puxar dinamicamente\n\nfor (const input of $input.all()) {\n  const valueArray = input.json.value || [];\n\n  for (const item of valueArray) {\n    const props = item.properties || {};\n\n    // Detectar tipo do recurso\n    let tipoRecurso = \"Outro\";\n    if (props.protectedItemType === \"Microsoft.Compute/virtualMachines\") {\n      tipoRecurso = \"VM\";\n    } else if (props.protectedItemType === \"AzureFileShareProtectedItem\") {\n      tipoRecurso = \"Storage\";\n    } else if (props.protectedItemType) {\n      tipoRecurso = props.protectedItemType;\n    }\n\n    // Verificar status corretamente\n    let status = \"Falha\";\n    if (props.lastBackupStatus && props.lastBackupStatus.toLowerCase() === \"completed\") {\n      status = \"Sucesso\";\n    }\n\n    items.push({\n      ambiente,\n      recurso: props.friendlyName || item.name,\n      tipoRecurso,\n      dataHora: props.lastBackupTime || null,\n      status\n    });\n  }\n}\n\nreturn items.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        820
+      ],
+      "id": "6373d8fb-bd73-4974-9195-6aed4d62a2b9",
+      "name": "Formatar Dados dos Itens - Websites"
+    },
+    {
+      "parameters": {
+        "url": "=https://management.azure.com/subscriptions/56431770-bfd3-4114-ad49-29370c3108cc/resourceGroups/Dev-Madnezz-Resource-Group/providers/Microsoft.DBforMySQL/flexibleServers/dev-madnezz/backups?api-version=2023-06-30",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token1').item.json.access_token}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        1020
+      ],
+      "id": "9817c6a3-b4e9-4d45-81d5-7333983f90c5",
+      "name": "Banco de dados - Dev"
+    },
+    {
+      "parameters": {
+        "url": "=https://management.azure.com/subscriptions/56431770-bfd3-4114-ad49-29370c3108cc/resourceGroups/Webservices-Principal-Madnezz_group/providers/Microsoft.DBforMySQL/flexibleServers/madnezz-mysql/backups?api-version=2023-06-30",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token1').item.json.access_token}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        1260
+      ],
+      "id": "860b0f35-9279-46b0-977b-3208a534d0c2",
+      "name": "Banco de dados - madnezz-mysql"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\nconst ambiente = \"WebSites\"; // Pode tornar isso dinâmico se desejar\n\nfor (const input of $input.all()) {\n  const valueArray = input.json.value || [];\n\n  for (const item of valueArray) {\n    const props = item.properties || {};\n\n    // Extrai o nome do recurso da string 'id'\n    let nomeRecurso = null;\n    try {\n      const id = item.id || \"\";\n      const match = id.match(/flexibleServers\\/(.+?)\\/backups/);\n      nomeRecurso = match ? match[1] : item.name;\n    } catch (e) {\n      nomeRecurso = item.name;\n    }\n\n    // Calcular duração, se aplicável\n    let duracao = null;\n    if (props.completedTime && props.startTime) {\n      try {\n        const start = new Date(props.startTime);\n        const end = new Date(props.completedTime);\n        const diffMs = Math.abs(end - start);\n        duracao = new Date(diffMs).toISOString().substr(11, 8);\n      } catch (e) {\n        duracao = null;\n      }\n    }\n\n    items.push({\n      ambiente,\n      recurso: nomeRecurso,\n      tipoRecurso: \"Banco de Dados\",\n      dataHora: props.completedTime || null,\n      status: props.completedTime ? \"Sucesso\" : \"Falha\" // ← Correção aqui\n      \n    });\n  }\n}\n\nreturn items.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2180,
+        1480
+      ],
+      "id": "1e165074-cade-4e27-a395-d7c6fa08780f",
+      "name": "Formatar dados do Banco Dev - Fastview3"
+    },
+    {
+      "parameters": {
+        "url": "=https://management.azure.com/subscriptions/56431770-bfd3-4114-ad49-29370c3108cc/resourceGroups/Webservices-Principal-Madnezz_group/providers/Microsoft.DBforMySQL/flexibleServers/webservices-mysql/backups?api-version=2023-06-30",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token1').item.json.access_token}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        1480
+      ],
+      "id": "77278c52-25b4-49d6-a5fc-e036dbce6b90",
+      "name": "Banco de dados - webservices-mysql"
+    },
+    {
+      "parameters": {
+        "url": "=https://management.azure.com/subscriptions/d8a91ece-d4bd-4af1-b1a0-743eeb7a31c9/resourceGroups/bd-prd-useast-rg/providers/Microsoft.DBforMySQL/flexibleServers/mysql-v3/backups?api-version=2023-06-30",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$('Azure - Obter Token2').item.json.access_token}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        2180
+      ],
+      "id": "dd9b5309-6c62-400f-b89a-a912420465e9",
+      "name": "Banco de dados mysql-v3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Agrupa por nome do recurso\nconst recursosMap = new Map();\n\nfor (const item of items) {\n\tconst recurso = item.json.recurso;\n\tconst existente = recursosMap.get(recurso);\n\n\tif (!existente || new Date(item.json.dataHora) > new Date(existente.dataHora)) {\n\t\trecursosMap.set(recurso, item.json);\n\t}\n}\n\n// Converte os últimos itens únicos para array\nconst ultimos = Array.from(recursosMap.values());\n\n// Retorna exatamente com as colunas esperadas no Excel\nreturn ultimos.map(item => ({\n\tambiente: item.ambiente,\n\trecurso: item.recurso,\n\ttipoRecurso: item.tipoRecurso,\n\tdataHora: new Date(item.dataHora).toLocaleString('pt-BR', {\n\t\tyear: 'numeric',\n\t\tmonth: '2-digit',\n\t\tday: '2-digit',\n\t\thour: '2-digit',\n\t\tminute: '2-digit',\n\t\tsecond: '2-digit'\n\t}),\n\tstatus: item.status\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        -40
+      ],
+      "id": "e826b929-d6d7-48d5-9259-b655dc197813",
+      "name": "Formatando Excel"
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "readRows",
+        "workbook": {
+          "__rl": true,
+          "value": "01NYVUAY5YKKQJIXWKRND2YIA6LCYND6WY",
+          "mode": "list",
+          "cachedResultName": "Azure",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{8A71CFFA-6573-43CA-8289-6CD6F7D8114B}",
+          "mode": "list",
+          "cachedResultName": "Backups",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Backups!A1"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        3100,
+        -40
+      ],
+      "id": "1fcccf59-72da-498d-aa40-c7b2047732c4",
+      "name": "Lendo Planilha Azure",
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "X2et2KXiUO1e2qIR",
+          "name": "Microsoft Excel account Alex"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function normalize(str) {\n  return String(str || '')\n    .trim()\n    .toLowerCase()\n    .normalize(\"NFD\")                         // separa letras e acentos\n    .replace(/[\\u0300-\\u036f]/g, \"\")          // remove acentos\n    .replace(/\\s+/g, \" \")                     // normaliza espaços múltiplos\n    .replace(/[\\u200B-\\u200D\\uFEFF]/g, \"\")    // remove espaços invisíveis\n    .replace(/[-‐-‒–—―]/g, \"-\");              // normaliza todos os tipos de hífen\n}\n\nconst planilha = $('Lendo Planilha Azure').all().map(i => i.json);\nconst dadosFormatados = $('Formatando Excel').all();\n\nconst atualizados = [];\n\nfor (const item of dadosFormatados) {\n  const match = planilha.find(p => {\n    const a1 = normalize(p.ambiente);\n    const a2 = normalize(item.json.ambiente);\n    const c1 = normalize(p.cofre);\n    const c2 = normalize(item.json.cofre);\n    const t1 = normalize(p.tipoRecurso);\n    const t2 = normalize(item.json.tipoRecurso);\n    const r1 = normalize(p.recurso);\n    const r2 = normalize(item.json.recurso);\n\n    const iguais = a1 === a2 && c1 === c2 && t1 === t2 && r1 === r2;\n\n    if (!iguais && r2.includes(\"maltech\")) {\n      console.log(\"DEBUG DIFERENÇA:\", { a1, a2, c1, c2, t1, t2, r1, r2 });\n    }\n\n    return iguais;\n  });\n\n  if (match) {\n    if (!atualizados.some(a => a.chave === match.chave)) {\n      atualizados.push({\n        chave: match.chave,\n        \"Ultimo backup\": item.json.dataHora\n      });\n    }\n  } else {\n    console.log(\"NÃO ENCONTROU:\", {\n      ambiente: item.json.ambiente,\n      cofre: item.json.cofre,\n      tipoRecurso: item.json.tipoRecurso,\n      recurso: item.json.recurso\n    });\n  }\n}\n\nreturn atualizados.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3320,
+        -40
+      ],
+      "id": "b861a218-9551-4e19-8ad8-e278892fea74",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "update",
+        "workbook": {
+          "__rl": true,
+          "value": "01NYVUAY5YKKQJIXWKRND2YIA6LCYND6WY",
+          "mode": "list",
+          "cachedResultName": "Azure",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{8A71CFFA-6573-43CA-8289-6CD6F7D8114B}",
+          "mode": "list",
+          "cachedResultName": "Backups",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Backups!A1"
+        },
+        "columnToMatchOn": "chave",
+        "valueToMatchOn": "={{ $json.chave }}",
+        "fieldsUi": {
+          "values": [
+            {
+              "column": "Ultimo backup",
+              "fieldValue": "={{ $json['Ultimo backup'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        3540,
+        -40
+      ],
+      "id": "4ab74e0a-4a5f-487b-b035-7bcdd4cd8db8",
+      "name": "Update sheet",
+      "alwaysOutputData": false,
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "X2et2KXiUO1e2qIR",
+          "name": "Microsoft Excel account Alex"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Agrupa por nome do recurso\nconst recursosMap = new Map();\n\nfor (const item of items) {\n\tconst recurso = item.json.recurso;\n\tconst existente = recursosMap.get(recurso);\n\n\tif (!existente || new Date(item.json.dataHora) > new Date(existente.dataHora)) {\n\t\trecursosMap.set(recurso, item.json);\n\t}\n}\n\n// Converte os últimos itens únicos para array\nconst ultimos = Array.from(recursosMap.values());\n\n// Retorna exatamente com as colunas esperadas no Excel\nreturn ultimos.map(item => ({\n\tambiente: item.ambiente,\n\trecurso: item.recurso,\n\ttipoRecurso: item.tipoRecurso,\n\tdataHora: new Date(item.dataHora).toLocaleString('pt-BR', {\n\t\tyear: 'numeric',\n\t\tmonth: '2-digit',\n\t\tday: '2-digit',\n\t\thour: '2-digit',\n\t\tminute: '2-digit',\n\t\tsecond: '2-digit'\n\t}),\n\tstatus: item.status\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        1960
+      ],
+      "id": "1c8b2075-30f2-4ada-b0b6-078a53c91dfd",
+      "name": "Formatando Excel1"
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "readRows",
+        "workbook": {
+          "__rl": true,
+          "value": "01NYVUAY5YKKQJIXWKRND2YIA6LCYND6WY",
+          "mode": "list",
+          "cachedResultName": "Azure",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{8A71CFFA-6573-43CA-8289-6CD6F7D8114B}",
+          "mode": "list",
+          "cachedResultName": "Backups",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Backups!A1"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        3120,
+        1960
+      ],
+      "id": "0f80d83c-14b9-4a9b-bc3f-6092a235b33f",
+      "name": "Lendo Planilha Azure1",
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "X2et2KXiUO1e2qIR",
+          "name": "Microsoft Excel account Alex"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function normalize(str) {\n  return String(str || '')\n    .trim()\n    .toLowerCase()\n    .normalize(\"NFD\")                         // separa letras e acentos\n    .replace(/[\\u0300-\\u036f]/g, \"\")          // remove acentos\n    .replace(/\\s+/g, \" \")                     // normaliza espaços múltiplos\n    .replace(/[\\u200B-\\u200D\\uFEFF]/g, \"\")    // remove espaços invisíveis\n    .replace(/[-‐-‒–—―]/g, \"-\");              // normaliza todos os tipos de hífen\n}\n\nconst planilha = $('Lendo Planilha Azure1').all().map(i => i.json);\nconst dadosFormatados = $('Formatando Excel1').all();\n\nconst atualizados = [];\n\nfor (const item of dadosFormatados) {\n  const match = planilha.find(p => {\n    const a1 = normalize(p.ambiente);\n    const a2 = normalize(item.json.ambiente);\n    const c1 = normalize(p.cofre);\n    const c2 = normalize(item.json.cofre);\n    const t1 = normalize(p.tipoRecurso);\n    const t2 = normalize(item.json.tipoRecurso);\n    const r1 = normalize(p.recurso);\n    const r2 = normalize(item.json.recurso);\n\n    const iguais = a1 === a2 && c1 === c2 && t1 === t2 && r1 === r2;\n\n    if (!iguais && r2.includes(\"maltech\")) {\n      console.log(\"DEBUG DIFERENÇA:\", { a1, a2, c1, c2, t1, t2, r1, r2 });\n    }\n\n    return iguais;\n  });\n\n  if (match) {\n    if (!atualizados.some(a => a.chave === match.chave)) {\n      atualizados.push({\n        chave: match.chave,\n        \"Ultimo backup\": item.json.dataHora\n      });\n    }\n  } else {\n    console.log(\"NÃO ENCONTROU:\", {\n      ambiente: item.json.ambiente,\n      cofre: item.json.cofre,\n      tipoRecurso: item.json.tipoRecurso,\n      recurso: item.json.recurso\n    });\n  }\n}\n\nreturn atualizados.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3340,
+        1960
+      ],
+      "id": "414bedf3-324c-45a0-a837-b5a0c82b5087",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "update",
+        "workbook": {
+          "__rl": true,
+          "value": "01NYVUAY5YKKQJIXWKRND2YIA6LCYND6WY",
+          "mode": "list",
+          "cachedResultName": "Azure",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{8A71CFFA-6573-43CA-8289-6CD6F7D8114B}",
+          "mode": "list",
+          "cachedResultName": "Backups",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Backups!A1"
+        },
+        "columnToMatchOn": "chave",
+        "valueToMatchOn": "={{ $json.chave }}",
+        "fieldsUi": {
+          "values": [
+            {
+              "column": "Ultimo backup",
+              "fieldValue": "={{ $json['Ultimo backup'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        3560,
+        1960
+      ],
+      "id": "707752e2-4b72-4174-9012-c031865a8969",
+      "name": "Update sheet1",
+      "alwaysOutputData": false,
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "X2et2KXiUO1e2qIR",
+          "name": "Microsoft Excel account Alex"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Agrupa por nome do recurso\nconst recursosMap = new Map();\n\nfor (const item of items) {\n\tconst recurso = item.json.recurso;\n\tconst existente = recursosMap.get(recurso);\n\n\tif (!existente || new Date(item.json.dataHora) > new Date(existente.dataHora)) {\n\t\trecursosMap.set(recurso, item.json);\n\t}\n}\n\n// Converte os últimos itens únicos para array\nconst ultimos = Array.from(recursosMap.values());\n\n// Retorna exatamente com as colunas esperadas no Excel\nreturn ultimos.map(item => ({\n\tambiente: item.ambiente,\n\trecurso: item.recurso,\n\ttipoRecurso: item.tipoRecurso,\n\tdataHora: new Date(item.dataHora).toLocaleString('pt-BR', {\n\t\tyear: 'numeric',\n\t\tmonth: '2-digit',\n\t\tday: '2-digit',\n\t\thour: '2-digit',\n\t\tminute: '2-digit',\n\t\tsecond: '2-digit'\n\t}),\n\tstatus: item.status\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        800
+      ],
+      "id": "0a22829e-5b53-4bd0-88cb-a7374df7238a",
+      "name": "Formatando Excel3"
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "readRows",
+        "workbook": {
+          "__rl": true,
+          "value": "01NYVUAY5YKKQJIXWKRND2YIA6LCYND6WY",
+          "mode": "list",
+          "cachedResultName": "Azure",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{8A71CFFA-6573-43CA-8289-6CD6F7D8114B}",
+          "mode": "list",
+          "cachedResultName": "Backups",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Backups!A1"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        3100,
+        800
+      ],
+      "id": "9e31715d-a966-40fc-be4c-c4aadb8c8f53",
+      "name": "Lendo Planilha Azure3",
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "X2et2KXiUO1e2qIR",
+          "name": "Microsoft Excel account Alex"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function normalize(str) {\n  return String(str || '')\n    .trim()\n    .toLowerCase()\n    .normalize(\"NFD\")                         // separa letras e acentos\n    .replace(/[\\u0300-\\u036f]/g, \"\")          // remove acentos\n    .replace(/\\s+/g, \" \")                     // normaliza espaços múltiplos\n    .replace(/[\\u200B-\\u200D\\uFEFF]/g, \"\")    // remove espaços invisíveis\n    .replace(/[-‐-‒–—―]/g, \"-\");              // normaliza todos os tipos de hífen\n}\n\nconst planilha = $('Lendo Planilha Azure3').all().map(i => i.json);\nconst dadosFormatados = $('Formatando Excel3').all();\n\nconst atualizados = [];\n\nfor (const item of dadosFormatados) {\n  const match = planilha.find(p => {\n    const a1 = normalize(p.ambiente);\n    const a2 = normalize(item.json.ambiente);\n    const c1 = normalize(p.cofre);\n    const c2 = normalize(item.json.cofre);\n    const t1 = normalize(p.tipoRecurso);\n    const t2 = normalize(item.json.tipoRecurso);\n    const r1 = normalize(p.recurso);\n    const r2 = normalize(item.json.recurso);\n\n    const iguais = a1 === a2 && c1 === c2 && t1 === t2 && r1 === r2;\n\n    if (!iguais && r2.includes(\"maltech\")) {\n      console.log(\"DEBUG DIFERENÇA:\", { a1, a2, c1, c2, t1, t2, r1, r2 });\n    }\n\n    return iguais;\n  });\n\n  if (match) {\n    if (!atualizados.some(a => a.chave === match.chave)) {\n      atualizados.push({\n        chave: match.chave,\n        \"Ultimo backup\": item.json.dataHora\n      });\n    }\n  } else {\n    console.log(\"NÃO ENCONTROU:\", {\n      ambiente: item.json.ambiente,\n      cofre: item.json.cofre,\n      tipoRecurso: item.json.tipoRecurso,\n      recurso: item.json.recurso\n    });\n  }\n}\n\nreturn atualizados.map(i => ({ json: i }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3320,
+        800
+      ],
+      "id": "080eba0e-348e-40e9-a951-0f5023cb06fe",
+      "name": "Code3"
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "update",
+        "workbook": {
+          "__rl": true,
+          "value": "01NYVUAY5YKKQJIXWKRND2YIA6LCYND6WY",
+          "mode": "list",
+          "cachedResultName": "Azure",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{8A71CFFA-6573-43CA-8289-6CD6F7D8114B}",
+          "mode": "list",
+          "cachedResultName": "Backups",
+          "cachedResultUrl": "https://madwebserv-my.sharepoint.com/personal/alex_madnezz_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B94A052B8-CA5E-478B-AC20-1E58B0D1FAD8%7D&file=Azure.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Backups!A1"
+        },
+        "columnToMatchOn": "chave",
+        "valueToMatchOn": "={{ $json.chave }}",
+        "fieldsUi": {
+          "values": [
+            {
+              "column": "Ultimo backup",
+              "fieldValue": "={{ $json['Ultimo backup'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        3540,
+        800
+      ],
+      "id": "a028334c-7591-4471-85e7-a1c70b04f5a6",
+      "name": "Update sheet3",
+      "alwaysOutputData": false,
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "X2et2KXiUO1e2qIR",
+          "name": "Microsoft Excel account Alex"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Azure - Obter Token": {
+      "main": [
+        [
+          {
+            "node": "Azure - Listar Subscriptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Azure - Listar Subscriptions": {
+      "main": [
+        [
+          {
+            "node": "Expandir Subscriptions1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Recovery Vaults": {
+      "main": [
+        [
+          {
+            "node": "Expandir Vaults1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Itens de Backup": {
+      "main": [
+        [
+          {
+            "node": "Formatar Dados dos Itens - Fastview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expandir Vaults1": {
+      "main": [
+        [
+          {
+            "node": "Listar Itens de Backup",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Listar Banco de dados PROD",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Listar Banco de dados DEV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Definir Ambientes Azure": {
+      "main": [
+        [
+          {
+            "node": "Azure - Obter Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expandir Subscriptions1": {
+      "main": [
+        [
+          {
+            "node": "Listar Recovery Vaults",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Banco de dados PROD": {
+      "main": [
+        [
+          {
+            "node": "Formatar dados do Banco Prod - Fastview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Banco de dados DEV": {
+      "main": [
+        [
+          {
+            "node": "Formatar dados do Banco Dev - Fastview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Formatando Relatorio",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Saida Jobs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Formatando Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar dados do Banco Prod - Fastview": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Formatar Dados dos Itens - Fastview": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar dados do Banco Dev - Fastview": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Formatando Relatorio": {
+      "main": [
+        [
+          {
+            "node": "Alerta Telegram (se falha)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Microsoft SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Microsoft SQL": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saida Jobs": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Azure - Obter Token1": {
+      "main": [
+        [
+          {
+            "node": "Azure - Listar Subscriptions1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Azure - Listar Subscriptions1": {
+      "main": [
+        [
+          {
+            "node": "Expandir Subscriptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Recovery Vaults1": {
+      "main": [
+        [
+          {
+            "node": "Expandir Vaults",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Itens de Backup1": {
+      "main": [
+        [
+          {
+            "node": "Formatar Dados dos Itens - Websites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Definir Ambientes Azure1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Definir Ambientes Azure",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Definir Ambientes Azure2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expandir Vaults": {
+      "main": [
+        [
+          {
+            "node": "Listar Itens de Backup1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Banco de dados - Dev",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Banco de dados - madnezz-mysql",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Banco de dados - webservices-mysql",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Definir Ambientes Azure1": {
+      "main": [
+        [
+          {
+            "node": "Azure - Obter Token1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expandir Subscriptions": {
+      "main": [
+        [
+          {
+            "node": "Listar Recovery Vaults1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Formatando Relatorio1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Saida Jobs1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Formatando Excel3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar dados do Banco Prod - Fastview1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Formatar dados do Banco Dev - Fastview1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Formatando Relatorio1": {
+      "main": [
+        [
+          {
+            "node": "Alerta Telegram (se falha)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Microsoft SQL1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Microsoft SQL1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saida Jobs1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Azure - Obter Token2": {
+      "main": [
+        [
+          {
+            "node": "Azure - Listar Subscriptions2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Azure - Listar Subscriptions2": {
+      "main": [
+        [
+          {
+            "node": "Expandir Subscriptions2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Recovery Vaults2": {
+      "main": [
+        [
+          {
+            "node": "Expandir Vaults2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Itens de Backup2": {
+      "main": [
+        [
+          {
+            "node": "Formatar Dados dos Itens - Fastview2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expandir Vaults2": {
+      "main": [
+        [
+          {
+            "node": "Banco de dados mysql-v3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Listar Itens de Backup2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Definir Ambientes Azure2": {
+      "main": [
+        [
+          {
+            "node": "Azure - Obter Token2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expandir Subscriptions2": {
+      "main": [
+        [
+          {
+            "node": "Listar Recovery Vaults2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Formatando Relatorio2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Saida Jobs2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Formatando Excel1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar dados do Banco Prod - Fastview2": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Formatar Dados dos Itens - Fastview2": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatando Relatorio2": {
+      "main": [
+        [
+          {
+            "node": "Alerta Telegram (se falha)2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "Microsoft SQL2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Microsoft SQL2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saida Jobs2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar Dados dos Itens - Websites": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Banco de dados - Dev": {
+      "main": [
+        [
+          {
+            "node": "Formatar dados do Banco Prod - Fastview1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Banco de dados - madnezz-mysql": {
+      "main": [
+        [
+          {
+            "node": "Formatar dados do Banco Dev - Fastview1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar dados do Banco Dev - Fastview3": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Banco de dados - webservices-mysql": {
+      "main": [
+        [
+          {
+            "node": "Formatar dados do Banco Dev - Fastview3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Banco de dados mysql-v3": {
+      "main": [
+        [
+          {
+            "node": "Formatar dados do Banco Prod - Fastview2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatando Excel": {
+      "main": [
+        [
+          {
+            "node": "Lendo Planilha Azure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lendo Planilha Azure": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Update sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatando Excel1": {
+      "main": [
+        [
+          {
+            "node": "Lendo Planilha Azure1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lendo Planilha Azure1": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Update sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatando Excel3": {
+      "main": [
+        [
+          {
+            "node": "Lendo Planilha Azure3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lendo Planilha Azure3": {
+      "main": [
+        [
+          {
+            "node": "Code3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code3": {
+      "main": [
+        [
+          {
+            "node": "Update sheet3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "3fc971dc-49b8-41c3-8601-e40635cbc64e",
+  "meta": {
+    "instanceId": "23181ba5c90b52808214d56a0fa94e03728a3f7309d2e43ebaeb5b64ce587a14"
+  },
+  "id": "GhP9G89zaOvNY84R",
+  "tags": []
+}
